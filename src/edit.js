@@ -166,7 +166,7 @@ function Edit(props) {
         [blockOrder, isTyping, postContent]
     );
     const deleteHeadersLists = useMemo(() => {
-        let _headerList = headerList.map((item) => {
+        let _headerList = headerList.map((item, index) => {
             let _item = {
                 label: item.content,
                 value: item.link,
@@ -175,6 +175,15 @@ function Edit(props) {
             let _deleteHeaderList = deleteHeaderList.filter(
                 (i) => i.value == _item.value
             );
+            // A repeated heading's link now gets a -2, -3 suffix. Settings saved
+            // before that hold the bare link, so fall back to the entry at the same
+            // position with the same label to keep its exclusion.
+            if (
+                _deleteHeaderList.length === 0 &&
+                deleteHeaderList[index]?.label === _item.label
+            ) {
+                _deleteHeaderList = [deleteHeaderList[index]];
+            }
             if (_deleteHeaderList.length > 0) {
                 _item.isDelete =
                     _deleteHeaderList[0]?.isDelete ?? _item.isDelete;
