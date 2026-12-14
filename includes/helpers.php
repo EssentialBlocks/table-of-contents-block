@@ -120,11 +120,50 @@ class TOC_Helper
             wp_enqueue_style(
                 'toc-editor-css',
                 TOC_BLOCK_ADMIN_URL . 'dist/modules.css',
-                ['essential-blocks-iconpicker-css'],
+                // Font Awesome for the icon picker, which renders in the admin
+                // document rather than the canvas iframe.
+                ['essential-blocks-iconpicker-css', 'table-of-contents-block-fontawesome'],
                 $version,
                 'all'
             );
         }
+    }
+
+    /**
+     * Responsive breakpoints handed to the editor controls.
+     *
+     * Defaults match the frontend style handler (tablet 1024, mobile 767). If
+     * Essential Blocks saved custom breakpoints, use those instead.
+     *
+     * @return array{tablet:int,mobile:int}
+     */
+    public static function get_responsive_breakpoints()
+    {
+        $breakpoints = array(
+            'tablet' => 1024,
+            'mobile' => 767,
+        );
+
+        $eb_settings = get_option('eb_settings', array());
+        if (!is_array($eb_settings) || empty($eb_settings['responsiveBreakpoints'])) {
+            return $breakpoints;
+        }
+
+        $saved = $eb_settings['responsiveBreakpoints'];
+        if (is_string($saved)) {
+            $saved = json_decode(html_entity_decode(stripslashes($saved)), true);
+        }
+        if (!is_array($saved)) {
+            return $breakpoints;
+        }
+
+        foreach (array('tablet', 'mobile') as $device) {
+            if (isset($saved[$device]) && is_numeric($saved[$device]) && (int) $saved[$device] > 0) {
+                $breakpoints[$device] = (int) $saved[$device];
+            }
+        }
+
+        return $breakpoints;
     }
 
     public static function get_block_register_path($blockname, $blockPath)

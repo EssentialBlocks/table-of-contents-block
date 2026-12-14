@@ -84,8 +84,16 @@ function create_block_table_of_content_block_init() {
         [],
         TOC_BLOCK_VERSION
     );
+    /**
+     * Font Awesome 6.5.1 under this plugin's own handle.
+     *
+     * `fontawesome-frontend-css` is registered by several Essential Blocks
+     * plugins from their own copies (some ship Font Awesome 5), and
+     * wp_register_style() keeps only the first. Depending on the shared name made
+     * the scroll-to-top icon whatever version won the load order.
+     */
     wp_register_style(
-        'fontawesome-frontend-css',
+        'table-of-contents-block-fontawesome',
         TOC_BLOCK_ADMIN_URL . 'assets/css/fontawesome/css/all.min.css',
         [],
         TOC_BLOCK_VERSION,
@@ -96,7 +104,7 @@ function create_block_table_of_content_block_init() {
     wp_register_style(
         'create-block-table-of-content-block',
         $style_css,
-        ["essential-blocks-animation","fontawesome-frontend-css"],
+        ["essential-blocks-animation","table-of-contents-block-fontawesome"],
         TOC_BLOCK_VERSION
     );
 
