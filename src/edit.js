@@ -212,7 +212,11 @@ function Edit(props) {
                     return item;
                 });
             }
+        }
 
+        // A block inserted now has nothing to migrate, but it is still marked
+        // migrated so the flag is saved and the next open is not a change.
+        if (!isMigrated) {
             setAttributes({ isMigrated: true });
         }
 
