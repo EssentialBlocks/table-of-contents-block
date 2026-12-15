@@ -4,7 +4,7 @@ Tags: table of contents, toc, gutenberg, blocks, seo
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.4
+Stable tag: 1.5.5
 License: GPLv3
 License URI: https://opensource.org/licenses/GPL-3.0
 
@@ -162,6 +162,17 @@ Yes. Version 1.5.2 is tested up to WordPress 7.1 with the latest Gutenberg, supp
 
 
 == Changelog ==
+
+= 1.5.5 - 17/12/2026 =
+* Fixed: Unique IDs for repeated headings
+* Fixed: Excluded headings on first load
+* Fixed: Unsaved changes issue in editor
+* Fixed: Icon conflict with other plugins using Font Awesome
+* Fixed: Inserter preview image
+* Fixed: Editor settings conflict with other Essential Blocks plugins
+* Improved: Switch controls visibility in block settings
+* Improved: Compatibility with WordPress 7.2
+* Few minor bug fixes & improvements
 
 = 1.5.4 - 15/11/2026 =
 * Fixed: Unsaved changes issue in editor
