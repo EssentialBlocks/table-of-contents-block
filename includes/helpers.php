@@ -64,18 +64,45 @@ class TOC_Helper
                 true
             );
 
-            wp_localize_script('toc-block-controls-util', 'EssentialBlocksLocalize', array(
-                'eb_wp_version' => (float) get_bloginfo('version'),
-                'rest_rootURL' => get_rest_url(),
-								'fontAwesome' => 'true'
+            /**
+             * `TableOfContentsBlockLocalize`, not `EssentialBlocksLocalize`.
+             *
+             * wp_localize_script() prints a plain global `var`. Every Essential
+             * Blocks plugin printed the same name, so whichever printed last
+             * replaced everyone else's data, and the bundles read it at render
+             * time: the inserter preview asked for
+             * `undefined/block-preview/table-of-contents.jpeg`, and a last printer
+             * without `responsiveBreakpoints` turned every plugin's editor media
+             * queries into `max-width: undefinedpx`.
+             *
+             * The build maps the free `EssentialBlocksLocalize` /
+             * `eb_conditional_localize` references in dist/modules.js and
+             * dist/index.js onto these names (config/localize.js).
+             */
+            wp_localize_script('toc-block-controls-util', 'TableOfContentsBlockLocalize', array(
+                // Kept as a float: helpers compare it numerically (`eb_wp_version >= 5.8`).
+                'eb_wp_version'         => (float) get_bloginfo('version'),
+                'eb_wp_version_string'  => get_bloginfo('version'),
+                'rest_rootURL'          => get_rest_url(),
+                'eb_plugins_url'        => TOC_BLOCK_ADMIN_URL,
+                // The inserter preview reads `${image_url}/block-preview/table-of-contents.jpeg`.
+                'image_url'             => TOC_BLOCK_ADMIN_URL . 'assets/images',
+                'ajax_url'              => admin_url('admin-ajax.php'),
+                'responsiveBreakpoints' => self::get_responsive_breakpoints(),
+                'googleFont'            => 'true',
+                'fontAwesome'           => 'true',
+                'is_pro_active'         => 'false',
+                // Destructured / indexed without an optional chain by the controls.
+                'all_blocks'            => (object) array(),
+                'all_blocks_default'    => (object) array(),
             ));
 
             if ($pagenow == 'post-new.php' || $pagenow == 'post.php') {
-                wp_localize_script('toc-block-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('toc-block-controls-util', 'TableOfContentsBlockConditionalLocalize', array(
                     'editor_type' => 'edit-post'
                 ));
             } else if ($pagenow == 'site-editor.php' || $pagenow == 'themes.php') {
-                wp_localize_script('toc-block-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('toc-block-controls-util', 'TableOfContentsBlockConditionalLocalize', array(
                     'editor_type' => 'edit-site'
                 ));
             }
@@ -93,11 +120,50 @@ class TOC_Helper
             wp_enqueue_style(
                 'toc-editor-css',
                 TOC_BLOCK_ADMIN_URL . 'dist/modules.css',
-                ['essential-blocks-iconpicker-css'],
+                // Font Awesome for the icon picker, which renders in the admin
+                // document rather than the canvas iframe.
+                ['essential-blocks-iconpicker-css', 'table-of-contents-block-fontawesome'],
                 $version,
                 'all'
             );
         }
+    }
+
+    /**
+     * Responsive breakpoints handed to the editor controls.
+     *
+     * Defaults match the frontend style handler (tablet 1024, mobile 767). If
+     * Essential Blocks saved custom breakpoints, use those instead.
+     *
+     * @return array{tablet:int,mobile:int}
+     */
+    public static function get_responsive_breakpoints()
+    {
+        $breakpoints = array(
+            'tablet' => 1024,
+            'mobile' => 767,
+        );
+
+        $eb_settings = get_option('eb_settings', array());
+        if (!is_array($eb_settings) || empty($eb_settings['responsiveBreakpoints'])) {
+            return $breakpoints;
+        }
+
+        $saved = $eb_settings['responsiveBreakpoints'];
+        if (is_string($saved)) {
+            $saved = json_decode(html_entity_decode(stripslashes($saved)), true);
+        }
+        if (!is_array($saved)) {
+            return $breakpoints;
+        }
+
+        foreach (array('tablet', 'mobile') as $device) {
+            if (isset($saved[$device]) && is_numeric($saved[$device]) && (int) $saved[$device] > 0) {
+                $breakpoints[$device] = (int) $saved[$device];
+            }
+        }
+
+        return $breakpoints;
     }
 
     public static function get_block_register_path($blockname, $blockPath)
@@ -240,7 +306,8 @@ class TOC_Helper
      */
     public static function getHeadingsFromHeadingElements( $headingElements )
 		{
-        $headings = [  ];
+        $headings   = [  ];
+        $used_links = [  ];
         foreach ( $headingElements as $index => $heading ) {
             $level = null;
             switch ( $heading->tagName ) {
@@ -267,12 +334,22 @@ class TOC_Helper
             $value          = apply_filters( 'eb_dynamic_tag_value', $heading->textContent, '', true );
             $value          = empty( $value ) ? $heading->textContent : $value;
             $heading_string = self::parseTocSlug( wp_strip_all_tags( $value ) );
+            $link           = preg_match( '/^[A-Za-z0-9\-]+$/', $heading_string ) === 1 ? $heading_string : "eb-table-content-$index";
+
+            // Headings with the same text would share one id, so every TOC link
+            // pointed at the first of them. Suffix repeats: faq, faq-2, faq-3.
+            $unique_link = $link;
+            $suffix      = 2;
+            while ( isset( $used_links[ $unique_link ] ) ) {
+                $unique_link = $link . '-' . $suffix++;
+            }
+            $used_links[ $unique_link ] = true;
 
             $headings[  ] = [
                 "level"   => $level,
                 "content" => $value,
                 "text"    => $value,
-                "link"    => preg_match( '/^[A-Za-z0-9\-]+$/', $heading_string ) === 1 ? $heading_string : "eb-table-content-$index"
+                "link"    => $unique_link
              ];
         }
 

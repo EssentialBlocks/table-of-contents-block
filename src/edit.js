@@ -40,6 +40,9 @@ import List from "./list";
 import Style from "./style";
 
 function getHeadingsFromHeadingElements(headingElements) {
+    // Same suffixing as TOC_Helper on the server, so repeated headings
+    // (faq, faq-2) stay separate entries in Exclude Headings.
+    const usedLinks = new Set();
     return [...headingElements].map((heading, index) => {
         let level;
         switch (heading.tagName) {
@@ -63,12 +66,19 @@ function getHeadingsFromHeadingElements(headingElements) {
                 break;
         }
         const content = heading.textContent;
+        const baseLink = parseTocSlug(striptags(content));
+        let link = baseLink;
+        let suffix = 2;
+        while (usedLinks.has(link)) {
+            link = `${baseLink}-${suffix++}`;
+        }
+        usedLinks.add(link);
 
         return {
             level: level,
             content: content,
             text: content,
-            link: parseTocSlug(striptags(content)),
+            link: link,
         };
     });
 }
@@ -156,7 +166,7 @@ function Edit(props) {
         [blockOrder, isTyping, postContent]
     );
     const deleteHeadersLists = useMemo(() => {
-        let _headerList = headerList.map((item) => {
+        let _headerList = headerList.map((item, index) => {
             let _item = {
                 label: item.content,
                 value: item.link,
@@ -165,6 +175,15 @@ function Edit(props) {
             let _deleteHeaderList = deleteHeaderList.filter(
                 (i) => i.value == _item.value
             );
+            // A repeated heading's link now gets a -2, -3 suffix. Settings saved
+            // before that hold the bare link, so fall back to the entry at the same
+            // position with the same label to keep its exclusion.
+            if (
+                _deleteHeaderList.length === 0 &&
+                deleteHeaderList[index]?.label === _item.label
+            ) {
+                _deleteHeaderList = [deleteHeaderList[index]];
+            }
             if (_deleteHeaderList.length > 0) {
                 _item.isDelete =
                     _deleteHeaderList[0]?.isDelete ?? _item.isDelete;
@@ -173,7 +192,13 @@ function Edit(props) {
         });
 
         if (!isMigrated && !isBlockJustInserted) {
-            if (JSON.stringify(headerList) !== JSON.stringify(headers)) {
+            // Only blocks that stored a heading list can have headings added
+            // since then. With nothing stored, every heading would count as
+            // new and be excluded.
+            if (
+                headers?.length > 0 &&
+                JSON.stringify(headerList) !== JSON.stringify(headers)
+            ) {
                 let newHeaderList = headerList.map((item) => item.text);
                 let newHeaders = headers.map((item) => item.text);
                 let difference = newHeaderList.filter(
@@ -187,7 +212,11 @@ function Edit(props) {
                     return item;
                 });
             }
+        }
 
+        // A block inserted now has nothing to migrate, but it is still marked
+        // migrated so the flag is saved and the next open is not a change.
+        if (!isMigrated) {
             setAttributes({ isMigrated: true });
         }
 

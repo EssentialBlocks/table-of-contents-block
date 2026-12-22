@@ -237,8 +237,8 @@ export default function Style(props) {
 		  .${blockId}.eb-toc-container .eb-toc-title{
 			  text-align: ${titleAlign};
 			  cursor:${collapsible ? "pointer" : "default"};
-			  color: ${titleColor};
-			  background-color:${titleBg};
+			  ${titleColor ? `color: ${titleColor};` : ""}
+			  ${titleBg ? `background-color:${titleBg};` : ""}
 			  ${seperator
             ? `border-bottom:${seperatorSize || 0
             }px ${seperatorStyle} ${seperatorColor};`
@@ -250,7 +250,7 @@ export default function Style(props) {
 		  }
 
 		  .${blockId}.eb-toc-container .eb-toc-wrapper{
-			  background-color:${contentBg};
+			  ${contentBg ? `background-color:${contentBg};` : ""}
 			  text-align: ${contentAlign};
 			  ${contentPaddingDesktop}
 		  }
@@ -263,13 +263,13 @@ export default function Style(props) {
 		  }
 
 		  .${blockId}.eb-toc-container .eb-toc-wrapper li {
-			  color:${contentColor};
+			  ${contentColor ? `color:${contentColor};` : ""}
 			  ${contentTypoStylesDesktop}
 		  }
 
 		  .${blockId}.eb-toc-container .eb-toc-wrapper li:hover,
           .${blockId}.eb-toc-container .eb-toc-wrapper li.eb-toc-active > a{
-			  color:${contentHoverColor};
+			  ${contentHoverColor ? `color:${contentHoverColor};` : ""}
 		  }
 
 		  .${blockId}.eb-toc-container .eb-toc-wrapper li a {
@@ -277,10 +277,10 @@ export default function Style(props) {
 		  }
 
           .${blockId}.eb-toc-container .eb-toc-wrapper li svg path{
-            stroke:${contentColor};
+            ${contentColor ? `stroke:${contentColor};` : ""}
           }
           .${blockId}.eb-toc-container .eb-toc-wrapper li:hover svg path{
-            stroke:${contentHoverColor};
+            ${contentHoverColor ? `stroke:${contentHoverColor};` : ""}
           }
 
 
@@ -434,8 +434,8 @@ export default function Style(props) {
 				  }
 
 				  .${blockId}.eb-toc-container.eb-toc-is-sticky button.eb-toc-button{
-					  color:${titleColor};
-					  background-color:${titleBg};
+					  ${titleColor ? `color:${titleColor};` : ""}
+					  ${titleBg ? `background-color:${titleBg};` : ""}
 				  }
 
 				  .${blockId}.eb-toc-container.eb-toc-is-sticky button.eb-toc-button.eb-toc-button-right {
