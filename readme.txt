@@ -163,7 +163,7 @@ Yes. Version 1.5.2 is tested up to WordPress 7.1 with the latest Gutenberg, supp
 
 == Changelog ==
 
-= 1.5.5 - 17/12/2026 =
+= 1.5.5 - 22/12/2026 =
 * Fixed: Unique IDs for repeated headings
 * Fixed: Excluded headings on first load
 * Fixed: Unsaved changes issue in editor
